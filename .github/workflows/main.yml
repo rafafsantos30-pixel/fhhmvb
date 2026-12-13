@@ -1,0 +1,55 @@
+
+name: Build REDLINE for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+
+    defaults:
+      run:
+        working-directory: optimax-desktop
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: optimax-desktop/package.json
+
+      - name: Verify project files
+        run: |
+          if (!(Test-Path package.json)) {
+            throw "package.json não encontrado em optimax-desktop"
+          }
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build Windows executable
+        run: npm run dist:win
+
+      - name: Upload REDLINE EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: REDLINE-Performance-Windows
+          path: optimax-desktop/release/*.exe
+          if-no-files-found: error
+          retention-days: 14
